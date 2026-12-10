@@ -25,7 +25,7 @@ export function brandedEmailHtml({ badgeText, introText, rows, footerText, ctaTe
     .map(([label, value]) => `
       <tr>
         <td style="padding:10px 0; border-top:1px solid #EBEDF2; font-size:13px; font-weight:600; color:#545B70; width:140px; vertical-align:top;">${esc(label)}</td>
-        <td style="padding:10px 0; border-top:1px solid #EBEDF2; font-size:14px; color:#1B2544; vertical-align:top;">${esc(value)}</td>
+        <td style="padding:10px 0; border-top:1px solid #EBEDF2; font-size:14px; color:#1B2544; vertical-align:top;">${esc(value).replace(/\n/g, '<br>')}</td>
       </tr>`)
     .join('');
 
