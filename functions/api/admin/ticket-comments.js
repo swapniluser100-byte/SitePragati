@@ -1,7 +1,9 @@
 // /api/admin/ticket-comments — protected by _middleware.js
-// GET  ?ticket_id=X → list all comments on a ticket, oldest first
-// POST → multipart form { ticket_id, comment, file? } → add a comment
-//        as the admin, optionally with a file uploaded to R2
+// GET    ?ticket_id=X → list all comments on a ticket, oldest first
+// POST   → multipart form { ticket_id, comment, file? } → add a comment
+//          as the admin, optionally with a file uploaded to R2
+// DELETE → { id } → remove a single comment (e.g. to retract a reply
+//          posted in error) — the rest of the thread is untouched
 
 import { json } from '../../_utils/auth.js';
 import { brandedEmailHtml, sendResendEmail } from '../../_utils/email.js';
@@ -75,6 +77,20 @@ export async function onRequestPost(context) {
         html
       });
     }
+
+    return json({ result: 'success' });
+  } catch (err) {
+    return json({ error: err.message }, 500);
+  }
+}
+
+export async function onRequestDelete(context) {
+  const { request, env } = context;
+  try {
+    const { id } = await request.json();
+    if (!id) return json({ error: 'id is required' }, 400);
+
+    await env.DB.prepare('DELETE FROM ticket_comments WHERE id = ?').bind(id).run();
 
     return json({ result: 'success' });
   } catch (err) {
