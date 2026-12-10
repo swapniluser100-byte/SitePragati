@@ -1786,20 +1786,21 @@ ticketEditSaveBtn.addEventListener("click", () => {
   });
 });
 
-function renderCommentThread(comments, downloadBase) {
+function renderCommentThread(comments, downloadBase, allowDelete) {
   if (!comments || comments.length === 0) {
     return '<p class="empty-note">No messages yet.</p>';
   }
   return comments
     .map(
       (c) => `
-    <div class="comment-bubble comment-${c.author_type}">
+    <div class="comment-bubble comment-${c.author_type}" data-comment-id="${c.id}">
       <div class="comment-meta">
         <strong>${escapeHtml(c.author_name || (c.author_type === "admin" ? "SitePragati" : "Customer"))}</strong>
         <span>${escapeHtml(new Date(c.created_at).toLocaleString())}</span>
       </div>
       ${c.comment ? `<p class="comment-text">${escapeHtml(c.comment)}</p>` : ""}
       ${c.file_key ? `<a class="comment-file" href="${downloadBase}?key=${encodeURIComponent(c.file_key)}&name=${encodeURIComponent(c.file_name || "file")}" target="_blank" rel="noopener">📎 ${escapeHtml(c.file_name || "Download file")}</a>` : ""}
+      ${allowDelete ? `<button type="button" class="comment-delete-btn" data-comment-id="${c.id}">Delete</button>` : ""}
     </div>
   `,
     )
@@ -1815,11 +1816,39 @@ async function loadAdminTicketComments(ticketId) {
     list.innerHTML = renderCommentThread(
       data.comments,
       "/api/admin/ticket-file",
+      true,
     );
   } catch (err) {
     list.innerHTML = '<p class="empty-note">Could not load conversation.</p>';
   }
 }
+
+document
+  .getElementById("ticketCommentsList")
+  .addEventListener("click", async (e) => {
+    const btn = e.target.closest(".comment-delete-btn");
+    if (!btn) return;
+    if (!confirm("Delete this comment? This can't be undone.")) return;
+
+    btn.disabled = true;
+    try {
+      const res = await fetch("/api/admin/ticket-comments", {
+        method: "DELETE",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ id: btn.dataset.commentId }),
+      });
+      const data = await res.json();
+      if (!res.ok || data.error) {
+        alert("Error: " + (data.error || "Could not delete comment"));
+        btn.disabled = false;
+        return;
+      }
+      loadAdminTicketComments(currentTicketId);
+    } catch (err) {
+      alert("Something went wrong deleting this comment.");
+      btn.disabled = false;
+    }
+  });
 
 document
   .getElementById("postCommentBtn")
